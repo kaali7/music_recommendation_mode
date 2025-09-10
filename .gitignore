@@ -1,0 +1,19 @@
+
+#backend
+__pycache__/
+env/
+.env       
+
+# frontend
+node_modules/
+
+# research and model making folder
+ml_research
+
+# important for my self doubt 
+check.txt
+promt.txt
+task.txt
+git_note.ipynb
+
+
