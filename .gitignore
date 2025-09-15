@@ -1,8 +1,8 @@
 
 #backend
 __pycache__/
-env/
-.env       
+kali/
+.env    
 
 # frontend
 node_modules/
@@ -13,7 +13,7 @@ ml_research
 # important for my self doubt 
 check.txt
 promt.txt
-task.txt
+info.txt
 git_note.ipynb
 
 

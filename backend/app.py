@@ -1,27 +1,23 @@
-from flask import Flask
-from routes.demo import chat_bp
-from flask_sqlalchemy import SQLAlchemy
+from flask import Flask, request, jsonify
 from flask_cors import CORS
-from dotenv import load_dotenv
-import os
-
-load_dotenv()
 
 app = Flask(__name__)
-CORS(app)
 
-# Config
-app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Replace your current CORS setup with this:
+CORS(app, resources={
+    r"/*": {
+        "origins": ["http://localhost:3000"],
+        "methods": ["GET", "POST", "OPTIONS", "PUT", "DELETE"],
+        "allow_headers": ["Content-Type", "Authorization"],
+        "supports_credentials": True,
+        "expose_headers": ["Content-Type"]
+    }
+})
 
-db = SQLAlchemy(app)
+# Register all routes
+from routes import create_routes
+create_routes(app)
 
-# Register Blueprints (API routes)
-app.register_blueprint(chat_bp, url_prefix='/api/chat')
-
-@app.route('/')
-def index():
-    return {"message": "Flask AI app is running!"}
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host='127.0.0.1', port=5000, debug=True)
