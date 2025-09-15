@@ -17,8 +17,8 @@ export default function HomePage() {
         </div>
 
         <div className="space-y-8">
-          <ListeningHistory />
           <PlaylistCreator />
+          <ListeningHistory />
           <GenreBrowser />
         </div>
       </main>

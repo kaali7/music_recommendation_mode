@@ -1,6 +1,7 @@
 # import 
 from flask import Blueprint,jsonify, request
 from ml_model.mood_engine import MoodEngine
+import json
 
 
 mood_playlist_bp = Blueprint('mood_playlist', __name__)
@@ -25,5 +26,12 @@ def create_mood_transition_playlist():
     if not start_mood or not end_mood:
         return jsonify({'error': 'Start and end moods are required'}), 400
     
-    playlist = mood_engine.mood_change_playlist(start_mood, end_mood)
-    return jsonify(playlist)
+    try:
+        playlist = mood_engine.mood_change_playlist(start_mood, end_mood)
+        print('ok done')
+        print(playlist)
+        return jsonify(json.loads(playlist))  # Parse the JSON string back to dict
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:
+        return jsonify({'error': 'Internal server error'}), 500

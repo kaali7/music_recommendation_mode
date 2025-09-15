@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Music, Play, Heart, Search, Filter, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react"
+import { Music, Play, Heart, Search, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react"
 
 const genres = [
   {
@@ -87,28 +87,37 @@ const genres = [
 export function GenreBrowser() {
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
 
-  const filteredGenres = genres.filter((genre) => genre.name.toLowerCase().includes(searchTerm.toLowerCase()))
+  const filteredGenres = genres.filter((genre) => 
+    genre.name.toLowerCase().includes(searchTerm.toLowerCase())
+  )
   const selectedGenreData = genres.find((g) => g.name === selectedGenre)
+
+  const scrollLeft = () => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollBy({ left: -300, behavior: 'smooth' })
+    }
+  }
+
+  const scrollRight = () => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollBy({ left: 300, behavior: 'smooth' })
+    }
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Browse by Genre</h2>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search genres..."
-              className="pl-10 w-48"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <Button variant="outline" size="sm">
-            <Filter className="h-4 w-4 mr-2" />
-            Filter
-          </Button>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search genres..."
+            className="pl-10 w-64"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
       </div>
 
@@ -172,31 +181,49 @@ export function GenreBrowser() {
         </div>
       ) : (
         <div className="relative">
-          <div className="flex items-center gap-2 mb-4">
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold">All Genres</h3>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={scrollLeft}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={scrollRight}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-          <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+          
+          <div 
+            ref={scrollContainerRef}
+            className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide"
+          >
             {filteredGenres.map((genre) => (
               <Card
                 key={genre.name}
-                className="bg-card border-border hover:shadow-lg transition-all cursor-pointer hover:scale-105 flex-shrink-0 w-48"
+                className="bg-card border-border hover:shadow-lg transition-all cursor-pointer hover:scale-105 flex-shrink-0 w-56"
                 onClick={() => setSelectedGenre(genre.name)}
               >
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between mb-3">
                     <div className={`w-12 h-12 rounded-lg ${genre.color} flex items-center justify-center`}>
                       <Music className="h-6 w-6 text-white" />
                     </div>
-                    {genre.trending && <Badge className="bg-primary text-primary-foreground text-xs">Trending</Badge>}
+                    {genre.trending && (
+                      <Badge className="bg-primary text-primary-foreground text-xs">
+                        <TrendingUp className="h-3 w-3 mr-1" />
+                        Trending
+                      </Badge>
+                    )}
                   </div>
                   <CardTitle className="text-lg">{genre.name}</CardTitle>
                   <CardDescription className="text-xs">{genre.count} songs</CardDescription>
                 </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="text-xs text-muted-foreground">
+                    Top songs: {genre.songs.slice(0, 2).map(s => s.title).join(", ")}
+                    {genre.songs.length > 2 && "..."}
+                  </div>
+                </CardContent>
               </Card>
             ))}
           </div>
