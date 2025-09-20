@@ -35,3 +35,23 @@ def create_mood_transition_playlist():
         return jsonify({'error': str(e)}), 400
     except Exception as e:
         return jsonify({'error': 'Internal server error'}), 500
+
+
+
+@mood_playlist_bp.route('/genres', methods=['GET'])
+def get_all_genres():
+    try:
+        # Get unique genres from the dataset
+        genres = mood_engine.track['playlist_genre'].unique().tolist()
+        return jsonify({'genres': genres})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+
+@mood_playlist_bp.route('/playlist/genre/<genre>', methods=['GET'])
+def get_genre_playlist(genre):
+    try:
+        # Get top 30 songs for the genre
+        playlist = mood_engine.top_30_genre(genre)
+        return jsonify(json.loads(playlist))
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400

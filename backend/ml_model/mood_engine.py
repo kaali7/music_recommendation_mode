@@ -10,8 +10,12 @@ class MoodEngine:
     def __init__(self):
         # Load datasets
         self.spotify_df = pd.read_csv('data/spotify.csv')
+        
         self.mood_df = pd.read_csv('data/mood.csv')
         self.mood_df.set_index('emotional_state', inplace=True)
+        
+        self.track = pd.read_csv('data/track.csv')
+        
         
         # # Initialize recommendation engine
         # self.recommender = self.create_optimized_recommendation_engine(self.spotify_df)
@@ -208,7 +212,6 @@ class MoodEngine:
         
         return recommend_optimized
     
-
     # making palylist for change mood from one to another mood
     def mood_change_playlist(self, start, end):
         """
@@ -263,14 +266,35 @@ class MoodEngine:
                 
         return json.dumps(playlist_dict, indent=4)
     
-    # # search engine
-    # def search_songs(self, query):
-    #     # Implement search functionality
-    #     results = self.spotify_df[
-    #         self.spotify_df['track_name'].str.contains(query, case=False) |
-    #         self.spotify_df['track_artist'].str.contains(query, case=False)
-    #     ].head(20)
+    # search engine
+    def search_songs(self, query):
+        # Implement search functionality
+        results = self.spotify_df[
+            self.spotify_df['track_name'].str.contains(query, case=False) |
+            self.spotify_df['track_artist'].str.contains(query, case=False)
+        ].head(20)
+
+    # top 30 of any genre
+    def top_30_genre(self, genre):
+        grp = self.track.groupby(['playlist_genre'])
+        if genre not in grp.groups:
+            raise ValueError(f"Genre '{genre}' not found")
+            
+        top_30 = grp.get_group(genre).sort_values('track_popularity', ascending=False).head(30)
         
-    #     return results.to_dict('records')
+        # Convert to list of tracks instead of dictionary with track_id as keys
+        top_playlist = top_30.to_dict('records')
+        
+        return json.dumps(top_playlist, indent=4)
     
-    
+    def get_genre_stats(self, genre):
+        grp = self.track.groupby(['playlist_genre'])
+        if genre not in grp.groups:
+            return None
+            
+        genre_data = grp.get_group(genre)
+        return {
+            'count': len(genre_data),
+            'avg_popularity': genre_data['track_popularity'].mean(),
+            'top_songs': genre_data.nlargest(5, 'track_popularity')[['track_name', 'track_artist', 'track_popularity']].to_dict('records')
+        }
