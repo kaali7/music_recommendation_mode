@@ -21,10 +21,28 @@ class MoodEngine:
         # self.recommender = self.create_optimized_recommendation_engine(self.spotify_df)
 
     # 
+    def normalize_mood(self, mood):
+        all_moods = self.mood_df.index.tolist()
+        aliases = {
+            'happy': 'Cheerful',
+            'excited': 'Energetic',
+            'melancholy': 'Sad',
+            'peaceful': 'Calm'
+        }
+        m_lower = str(mood).strip().lower()
+        if m_lower in aliases:
+            return aliases[m_lower]
+        for m in all_moods:
+            if m.lower() == m_lower:
+                return m
+        return mood
+
     def predict_mood_pathway_advanced(self, start_mood, end_mood, num_steps=6):
         """
         Predict optimal mood transition pathway using audio feature similarity
         """
+        start_mood = self.normalize_mood(start_mood)
+        end_mood = self.normalize_mood(end_mood)
     
         # Get all emotional states
         all_moods = self.mood_df.index.tolist()
@@ -254,15 +272,12 @@ class MoodEngine:
             print('no')
             playlist = pd.DataFrame()
         
-        # Convert to JSON format - handle duplicate track_ids
-        # playlist_dict = {}
-        playlist_dict = playlist.set_index('track_id').T.to_dict()
-        # for _, row in playlist.iterrows():
-        #     track_id = row['track_id']
-        #     # Handle duplicate track_ids by making them unique
-        #     if track_id in playlist_dict:
-        #         track_id = f"{track_id}_{_}"  # Append index to make unique
-        #         playlist_dict[track_id] = row.drop('track_id').to_dict()
+        playlist_dict = {}
+        for idx, row in playlist.iterrows():
+            track_id = str(row['track_id'])
+            if track_id in playlist_dict:
+                track_id = f"{track_id}_{idx}"
+            playlist_dict[track_id] = row.to_dict()
                 
         return json.dumps(playlist_dict, indent=4)
     
@@ -276,11 +291,11 @@ class MoodEngine:
 
     # top 30 of any genre
     def top_30_genre(self, genre):
-        grp = self.track.groupby(['playlist_genre'])
-        if genre not in grp.groups:
+        genre_data = self.track[self.track['playlist_genre'].str.lower() == str(genre).lower()]
+        if genre_data.empty:
             raise ValueError(f"Genre '{genre}' not found")
             
-        top_30 = grp.get_group(genre).sort_values('track_popularity', ascending=False).head(30)
+        top_30 = genre_data.sort_values('track_popularity', ascending=False).head(30)
         
         # Convert to list of tracks instead of dictionary with track_id as keys
         top_playlist = top_30.to_dict('records')
@@ -288,11 +303,10 @@ class MoodEngine:
         return json.dumps(top_playlist, indent=4)
     
     def get_genre_stats(self, genre):
-        grp = self.track.groupby(['playlist_genre'])
-        if genre not in grp.groups:
+        genre_data = self.track[self.track['playlist_genre'].str.lower() == str(genre).lower()]
+        if genre_data.empty:
             return None
             
-        genre_data = grp.get_group(genre)
         return {
             'count': len(genre_data),
             'avg_popularity': genre_data['track_popularity'].mean(),
